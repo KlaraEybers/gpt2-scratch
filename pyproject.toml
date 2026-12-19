@@ -19,5 +19,5 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
-    "transformer-lens>=4.5.0",
+    "transformer-lens<4",
 ]
