@@ -1,0 +1,23 @@
+[project]
+name = "gpt2"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Klara Eybers", email = "klaraeybers@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "einops>=0.8.2",
+    "torch>=2.16.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.25,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "transformer-lens>=4.5.0",
+]
