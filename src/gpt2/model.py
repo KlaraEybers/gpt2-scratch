@@ -18,3 +18,13 @@ class LayerNorm(nn.Module):
         return norm * self.w + self.b
 
 
+class Embed(nn.Module):
+    def __init__(self, cfg: Config):
+        super().__init__()
+        self.cfg = cfg
+        self.W_E = nn.Parameter(torch.empty(cfg.d_vocab, cfg.d_model))
+
+        nn.init.normal_(self.W_E, std=cfg.init_range)
+
+    def forward(self, tokens: Tensor) -> Tensor:
+        return self.W_E[tokens]                            # Indexes current embeddings (W_E) so only input token embeddings are returned

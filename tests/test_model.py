@@ -1,7 +1,7 @@
 import torch
 
 from gpt2.config import Config
-from gpt2.model import LayerNorm
+from gpt2.model import Embed, LayerNorm
 
 def test_layernorm_shape():
     cfg = Config()
@@ -29,3 +29,22 @@ def test_layernorm_matches_pytorch():
     ref_out = ref(x)
 
     torch.testing.assert_close(ln_out, ref_out)
+
+def test_embed_shape():
+    cfg = Config()
+    embed = Embed(cfg)
+    tokens = torch.randint(0, cfg.d_vocab, (2,4))
+
+    out = embed(tokens)
+
+    assert out.shape == (2, 4, cfg.d_model)
+
+def test_embed_picks_correct_row():
+    cfg = Config()
+    embed = Embed(cfg)
+    tokens = torch.randint(0, cfg.d_vocab, (2, 4))
+
+    out = embed(tokens)
+
+    first_token_id = tokens[0, 0]
+    torch.testing.assert_close(out[0, 0], embed.W_E[first_token_id])
