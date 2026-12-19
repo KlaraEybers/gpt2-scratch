@@ -1,15 +1,17 @@
+import einops
 import torch
 import torch.nn as nn
 from torch import Tensor
 
 from gpt2.config import Config
 
+
 class LayerNorm(nn.Module):
     def __init__(self, cfg: Config):
         super().__init__()
         self.cfg = cfg
         self.w = nn.Parameter(torch.ones(self.cfg.d_model))  # shape (768,)
-        self.b = nn.Parameter(torch.zeros(self.cfg.d_model)) # shape (768,)
+        self.b = nn.Parameter(torch.zeros(self.cfg.d_model))  # shape (768,)
 
     def forward(self, residual: Tensor) -> Tensor:
         mean = residual.mean(dim=-1, keepdim=True)
@@ -27,4 +29,42 @@ class Embed(nn.Module):
         nn.init.normal_(self.W_E, std=cfg.init_range)
 
     def forward(self, tokens: Tensor) -> Tensor:
-        return self.W_E[tokens]                            # Indexes current embeddings (W_E) so only input token embeddings are returned
+        return self.W_E[
+            tokens
+        ]  # Indexes current embeddings (W_E) so only input token embeddings are returned
+
+
+class PosEmbed(nn.Module):
+    def __init__(self, cfg: Config):
+        super().__init__()
+        self.cfg = cfg
+        self.W_pos = nn.Parameter(torch.empty(cfg.n_ctx, cfg.d_model))
+
+        nn.init.normal_(self.W_pos, std=cfg.init_range)
+
+    def forward(self, tokens: Tensor) -> Tensor:
+        batch, seq_len = tokens.shape
+        pos_rows = self.W_pos[:seq_len]
+        out = einops.repeat(pos_rows, "seq d -> batch seq d", batch=batch)
+
+        return out
+
+
+class Attention(nn.Module):
+    def __init__(self, cfg: Config):
+        super().__init__()
+        self.cfg = cfg
+        self.W_Q = nn.Parameter(torch.empty(cfg.n_heads, cfg.d_model, cfg.d_head))
+        self.W_K = nn.Parameter(torch.empty(cfg.n_heads, cfg.d_model, cfg.d_head))
+        self.W_V = nn.Parameter(torch.empty(cfg.n_heads, cfg.d_model, cfg.d_head))
+        self.W_O = nn.Parameter(torch.empty(cfg.n_heads, cfg.d_head, cfg.d_model))
+
+        nn.init.normal_(self.W_Q, std=cfg.init_range)
+        nn.init.normal_(self.W_K, std=cfg.init_range)
+        nn.init.normal_(self.W_V, std=cfg.init_range)
+        nn.init.normal_(self.W_O, std=cfg.init_range)
+
+        self.b_Q = nn.Parameter(torch.zeros(cfg.n_heads, cfg.d_head))
+        self.b_K = nn.Parameter(torch.zeros(cfg.n_heads, cfg.d_head))
+        self.b_V = nn.Parameter(torch.zeros(cfg.n_heads, cfg.d_head))
+        self.b_O = nn.Parameter(torch.zeros(cfg.d_model))
