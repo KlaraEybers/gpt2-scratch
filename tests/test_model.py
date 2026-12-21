@@ -1,7 +1,7 @@
 import torch
 
 from gpt2.config import Config
-from gpt2.model import Attention,Embed, LayerNorm, PosEmbed
+from gpt2.model import Attention, Embed, LayerNorm, PosEmbed
 
 
 def test_layernorm_shape():
@@ -53,6 +53,7 @@ def test_embed_picks_correct_row():
     first_token_id = tokens[0, 0]
     torch.testing.assert_close(out[0, 0], embed.W_E[first_token_id])
 
+
 def test_pos_embed_shape():
     cfg = Config()
     pos_embed = PosEmbed(cfg)
@@ -70,8 +71,8 @@ def test_pos_embed_values():
 
     out = pos_embed(tokens)
 
-    for b in range(2):          # every sentence
-        for p in range(5):      # every position
+    for b in range(2):  # every sentence
+        for p in range(5):  # every position
             torch.testing.assert_close(out[b, p], pos_embed.W_pos[p])
 
 
