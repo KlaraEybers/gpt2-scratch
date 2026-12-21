@@ -70,8 +70,17 @@ class Attention(nn.Module):
         self.b_O = nn.Parameter(torch.zeros(cfg.d_model))
 
 
-def forward(self, x: Tensor) -> Tensor:
-    q = einops.einsum(x, self.W_Q, "batch pos d_model, n_heads d_model d_head -> batch pos n_heads d_head") + self.b_Q
-    k = einops.einsum(x, self.W_K, "batch pos d_model, n_heads d_model d_head -> batch pos n_heads d_head") + self.b_K
-    v = einops.einsum(x, self.W_V, "batch pos d_model, n_heads d_model d_head -> batch pos n_heads d_head") + self.b_V
-    
+    def forward(self, x: Tensor) -> Tensor:
+        q = einops.einsum(x, self.W_Q, "batch pos d_model, n_heads d_model d_head -> batch pos n_heads d_head") + self.b_Q
+        k = einops.einsum(x, self.W_K, "batch pos d_model, n_heads d_model d_head -> batch pos n_heads d_head") + self.b_K
+        v = einops.einsum(x, self.W_V, "batch pos d_model, n_heads d_model d_head -> batch pos n_heads d_head") + self.b_V
+
+        scores = einops.einsum(
+            q, k,
+            "batch pos_q n_heads d_head, batch pos_k n_heads d_head ->  batch n_heads pos_q pos_k",
+        )
+        scores = scores / (self.cfg.d_head ** 0.5)
+
+        seq_len = scores.shape[-1]
+        mask = torch.triu(torch.ones(seq_len, seq_len, device=scores.device), diagonal=1).bool()
+        scores = scores.masked_fill(mask, float("-inf"))   # scores with the masked positions set to minus infinity
